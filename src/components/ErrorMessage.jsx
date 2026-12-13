@@ -1,0 +1,17 @@
+export default function ErrorMessage({ detail, onRetry }) {
+  return (
+    <div role="alert" className="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+      <p className="font-semibold text-red-800">
+        Не вдалося завантажити серіали. Перевірте з'єднання з інтернетом і спробуйте ще раз.
+      </p>
+      {detail && <p className="mt-2 text-sm text-red-700">Деталі: {detail}</p>}
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-4 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+      >
+        Спробувати ще раз
+      </button>
+    </div>
+  )
+}
