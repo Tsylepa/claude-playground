@@ -13,7 +13,7 @@ function getPageItems(current, total) {
 }
 
 const baseBtn =
-  'min-w-9 rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2'
+  'min-w-9 rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950'
 
 export default function Pagination({ page, totalPages, onPageChange }) {
   if (totalPages <= 1) return null
@@ -26,14 +26,14 @@ export default function Pagination({ page, totalPages, onPageChange }) {
             type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
-            className={`${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+            className={`${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700 dark:hover:bg-gray-800 dark:disabled:hover:bg-gray-900`}
           >
             ← Назад
           </button>
         </li>
         {getPageItems(page, totalPages).map((item) =>
           typeof item === 'string' ? (
-            <li key={item} className="px-1 text-gray-400" aria-hidden="true">
+            <li key={item} className="px-1 text-gray-400 dark:text-gray-500" aria-hidden="true">
               …
             </li>
           ) : (
@@ -45,8 +45,8 @@ export default function Pagination({ page, totalPages, onPageChange }) {
                 aria-label={`Сторінка ${item}`}
                 className={
                   item === page
-                    ? `${baseBtn} bg-indigo-600 text-white`
-                    : `${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100`
+                    ? `${baseBtn} bg-indigo-600 text-white dark:bg-indigo-500`
+                    : `${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700 dark:hover:bg-gray-800`
                 }
               >
                 {item}
@@ -59,13 +59,13 @@ export default function Pagination({ page, totalPages, onPageChange }) {
             type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={page === totalPages}
-            className={`${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+            className={`${baseBtn} bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700 dark:hover:bg-gray-800 dark:disabled:hover:bg-gray-900`}
           >
             Далі →
           </button>
         </li>
       </ul>
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-gray-500 dark:text-gray-400">
         Сторінка {page} з {totalPages}
       </p>
     </nav>

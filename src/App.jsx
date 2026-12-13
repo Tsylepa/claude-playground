@@ -6,11 +6,14 @@ import ShowGrid from './components/ShowGrid.jsx'
 import Pagination from './components/Pagination.jsx'
 import SearchBar from './components/SearchBar.jsx'
 import EmptyState from './components/EmptyState.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
+import { useTheme } from './theme.js'
 
 const PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme()
   const [status, setStatus] = useState('loading')
   const [shows, setShows] = useState([])
   const [error, setError] = useState(null)
@@ -128,13 +131,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-baseline justify-between px-4 py-5">
-          <h1 className="text-2xl font-bold text-gray-900">Каталог серіалів</h1>
-          <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer" className="text-sm text-gray-500 hover:text-gray-700">
-            Дані: TVMaze
-          </a>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Каталог серіалів</h1>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://www.tvmaze.com"
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            >
+              Дані: TVMaze
+            </a>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">
