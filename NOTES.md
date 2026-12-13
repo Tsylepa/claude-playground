@@ -1,5 +1,11 @@
 # Notes
 
+## Деплой
+
+Сторінка на GitHub Pages: https://tsylepa.github.io/claude-playground/
+
+Деплой запускається автоматично після пушу в `main` (`.github/workflows/deploy.yml`).
+
 ## Feature 1
 
 ### Prompt
