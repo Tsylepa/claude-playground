@@ -1,6 +1,6 @@
-export default function ShowCard({ show }) {
+export default function ShowCard({ show, onSelect }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+    <article className="relative flex flex-col overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200 transition-shadow hover:shadow-md dark:bg-gray-900 dark:ring-gray-800">
       {show.image ? (
         <img src={show.image} alt={`Постер: ${show.name}`} loading="lazy" className="aspect-[2/3] w-full object-cover" />
       ) : (
@@ -23,6 +23,14 @@ export default function ShowCard({ show }) {
           <p className="text-xs text-gray-500 dark:text-gray-400">—</p>
         )}
       </div>
+      {/* Кнопка на всю картку: заголовок і список не можна класти всередину <button>, тож вона лежить поверх. */}
+      <button
+        type="button"
+        onClick={() => onSelect?.(show)}
+        aria-haspopup="dialog"
+        aria-label={`Детальніше: ${show.name}`}
+        className="absolute inset-0 cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+      />
     </article>
   )
 }

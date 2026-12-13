@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchShows, searchShows } from './api/tvmaze.js'
+import { fetchShowDetails, fetchShows, searchShows } from './api/tvmaze.js'
 import Loader from './components/Loader.jsx'
 import ErrorMessage from './components/ErrorMessage.jsx'
 import ShowGrid from './components/ShowGrid.jsx'
@@ -7,6 +7,7 @@ import Pagination from './components/Pagination.jsx'
 import SearchBar from './components/SearchBar.jsx'
 import EmptyState from './components/EmptyState.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
+import ShowDetailsModal from './components/ShowDetailsModal.jsx'
 import { useTheme } from './theme.js'
 
 const PAGE_SIZE = 20
@@ -28,6 +29,15 @@ export default function App() {
   // Запит, якому належать searchStatus/searchResults: поки він не збігається з поточним, показуємо завантаження.
   const [resultsFor, setResultsFor] = useState('')
   const [searchAttempt, setSearchAttempt] = useState(0)
+
+  // Деталі серіалу для модального вікна. Стан каталогу, пошуку й сторінки вікно не змінює.
+  const [selectedShow, setSelectedShow] = useState(null)
+  const [detailsStatus, setDetailsStatus] = useState('loading')
+  const [details, setDetails] = useState(null)
+  const [detailsError, setDetailsError] = useState(null)
+  const [detailsAttempt, setDetailsAttempt] = useState(0)
+  // id серіалу, якому належать detailsStatus/details: поки він не збігається з вибраним, показуємо завантаження.
+  const [detailsFor, setDetailsFor] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -91,6 +101,30 @@ export default function App() {
     return () => controller.abort()
   }, [searchTerm, searchAttempt])
 
+  const selectedId = selectedShow?.id ?? null
+
+  useEffect(() => {
+    if (selectedId === null) return
+    const controller = new AbortController()
+    setDetailsStatus('loading')
+    setDetailsError(null)
+
+    fetchShowDetails(selectedId, controller.signal)
+      .then((data) => {
+        setDetails(data)
+        setDetailsStatus('success')
+        setDetailsFor(selectedId)
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        setDetailsError(err.message)
+        setDetailsStatus('error')
+        setDetailsFor(selectedId)
+      })
+
+    return () => controller.abort()
+  }, [selectedId, detailsAttempt])
+
   // Обчислюємо під час рендеру: ефект вмикає 'loading' лише після відмальовування,
   // тож інакше на один кадр видно результати попереднього запиту під новим.
   const effectiveSearchStatus = !searchTerm ? 'idle' : resultsFor !== searchTerm ? 'loading' : searchStatus
@@ -106,7 +140,7 @@ export default function App() {
 
   const results = (
     <>
-      <ShowGrid shows={pageShows} />
+      <ShowGrid shows={pageShows} onSelect={setSelectedShow} />
       <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
     </>
   )
@@ -156,6 +190,17 @@ export default function App() {
         />
         {content}
       </main>
+      {selectedShow && (
+        <ShowDetailsModal
+          key={selectedShow.id}
+          show={selectedShow}
+          status={detailsFor === selectedShow.id ? detailsStatus : 'loading'}
+          details={details?.id === selectedShow.id ? details : null}
+          error={detailsError}
+          onRetry={() => setDetailsAttempt((n) => n + 1)}
+          onClose={() => setSelectedShow(null)}
+        />
+      )}
     </div>
   )
 }
