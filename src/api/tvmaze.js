@@ -10,10 +10,11 @@ function toShow(raw) {
   }
 }
 
-export async function fetchShows(signal) {
+// Спільна функція запиту: мережеві помилки, HTTP-статус, розбір JSON і перевірка, що прийшов масив.
+async function requestJson(path, signal) {
   let res
   try {
-    res = await fetch(`${BASE_URL}/shows?page=0`, { signal })
+    res = await fetch(`${BASE_URL}${path}`, { signal })
   } catch (err) {
     if (err.name === 'AbortError') throw err
     throw new Error('не вдалося отримати відповідь від сервера')
@@ -25,5 +26,16 @@ export async function fetchShows(signal) {
   if (!Array.isArray(data)) {
     throw new Error('Неочікуваний формат відповіді')
   }
+  return data
+}
+
+export async function fetchShows(signal) {
+  const data = await requestJson('/shows?page=0', signal)
   return data.map(toShow)
+}
+
+// TVMaze повертає щонайбільше 10 результатів у форматі [{ score, show }].
+export async function searchShows(query, signal) {
+  const data = await requestJson(`/search/shows?q=${encodeURIComponent(query)}`, signal)
+  return data.filter((r) => r?.show).map((r) => toShow(r.show))
 }

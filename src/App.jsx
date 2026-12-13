@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { fetchShows } from './api/tvmaze.js'
+import { fetchShows, searchShows } from './api/tvmaze.js'
 import Loader from './components/Loader.jsx'
 import ErrorMessage from './components/ErrorMessage.jsx'
 import ShowGrid from './components/ShowGrid.jsx'
 import Pagination from './components/Pagination.jsx'
+import SearchBar from './components/SearchBar.jsx'
+import EmptyState from './components/EmptyState.jsx'
 
 const PAGE_SIZE = 20
+const SEARCH_DEBOUNCE_MS = 300
 
 export default function App() {
   const [status, setStatus] = useState('loading')
@@ -13,6 +16,15 @@ export default function App() {
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [page, setPage] = useState(1)
+
+  const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [searchStatus, setSearchStatus] = useState('idle')
+  const [searchResults, setSearchResults] = useState([])
+  const [searchError, setSearchError] = useState(null)
+  // Запит, якому належать searchStatus/searchResults: поки він не збігається з поточним, показуємо завантаження.
+  const [resultsFor, setResultsFor] = useState('')
+  const [searchAttempt, setSearchAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -34,12 +46,85 @@ export default function App() {
     return () => controller.abort()
   }, [attempt])
 
-  const totalPages = Math.max(1, Math.ceil(shows.length / PAGE_SIZE))
-  const pageShows = shows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  // Порожній запит застосовуємо одразу, щоб після очищення повний каталог повертався без затримки.
+  useEffect(() => {
+    if (!query.trim()) {
+      setDebouncedQuery('')
+      return
+    }
+    const id = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(id)
+  }, [query])
+
+  const searchTerm = debouncedQuery.trim()
+
+  useEffect(() => {
+    setPage(1)
+    if (!searchTerm) {
+      setSearchStatus('idle')
+      setSearchResults([])
+      setSearchError(null)
+      setResultsFor('')
+      return
+    }
+
+    const controller = new AbortController()
+    setSearchStatus('loading')
+    setSearchError(null)
+
+    searchShows(searchTerm, controller.signal)
+      .then((data) => {
+        setSearchResults(data)
+        setSearchStatus('success')
+        setResultsFor(searchTerm)
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        setSearchError(err.message)
+        setSearchStatus('error')
+        setResultsFor(searchTerm)
+      })
+
+    return () => controller.abort()
+  }, [searchTerm, searchAttempt])
+
+  // Обчислюємо під час рендеру: ефект вмикає 'loading' лише після відмальовування,
+  // тож інакше на один кадр видно результати попереднього запиту під новим.
+  const effectiveSearchStatus = !searchTerm ? 'idle' : resultsFor !== searchTerm ? 'loading' : searchStatus
+  const isSearching = effectiveSearchStatus !== 'idle'
+  const visibleShows = isSearching ? searchResults : shows
+  const totalPages = Math.max(1, Math.ceil(visibleShows.length / PAGE_SIZE))
+  const pageShows = visibleShows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   function goToPage(next) {
     setPage(Math.min(Math.max(next, 1), totalPages))
     window.scrollTo({ top: 0 })
+  }
+
+  const results = (
+    <>
+      <ShowGrid shows={pageShows} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+    </>
+  )
+
+  let content
+  if (isSearching) {
+    if (effectiveSearchStatus === 'loading') content = <Loader text="Пошук…" />
+    else if (effectiveSearchStatus === 'error')
+      content = (
+        <ErrorMessage
+          message="Не вдалося виконати пошук. Перевірте з'єднання з інтернетом і спробуйте ще раз."
+          detail={searchError}
+          onRetry={() => setSearchAttempt((n) => n + 1)}
+        />
+      )
+    else if (searchResults.length === 0) content = <EmptyState query={searchTerm} />
+    else content = results
+  } else {
+    if (status === 'loading') content = <Loader />
+    else if (status === 'error') content = <ErrorMessage detail={error} onRetry={() => setAttempt((n) => n + 1)} />
+    else content = results
   }
 
   return (
@@ -53,14 +138,12 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">
-        {status === 'loading' && <Loader />}
-        {status === 'error' && <ErrorMessage detail={error} onRetry={() => setAttempt((n) => n + 1)} />}
-        {status === 'success' && (
-          <>
-            <ShowGrid shows={pageShows} />
-            <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
-          </>
-        )}
+        <SearchBar
+          value={query}
+          onChange={setQuery}
+          resultCount={effectiveSearchStatus === 'success' ? searchResults.length : null}
+        />
+        {content}
       </main>
     </div>
   )

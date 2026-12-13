@@ -1,9 +1,11 @@
-export default function ErrorMessage({ detail, onRetry }) {
+export default function ErrorMessage({
+  message = "Не вдалося завантажити серіали. Перевірте з'єднання з інтернетом і спробуйте ще раз.",
+  detail,
+  onRetry,
+}) {
   return (
     <div role="alert" className="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-      <p className="font-semibold text-red-800">
-        Не вдалося завантажити серіали. Перевірте з'єднання з інтернетом і спробуйте ще раз.
-      </p>
+      <p className="font-semibold text-red-800">{message}</p>
       {detail && <p className="mt-2 text-sm text-red-700">Деталі: {detail}</p>}
       <button
         type="button"
