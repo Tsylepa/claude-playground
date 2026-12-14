@@ -125,9 +125,11 @@ export default function App() {
     return () => controller.abort()
   }, [selectedId, detailsAttempt])
 
-  // Обчислюємо під час рендеру: ефект вмикає 'loading' лише після відмальовування,
-  // тож інакше на один кадр видно результати попереднього запиту під новим.
-  const effectiveSearchStatus = !searchTerm ? 'idle' : resultsFor !== searchTerm ? 'loading' : searchStatus
+  // Порівнюємо з тим, що зараз у полі, а не з запитом після debounce: щойно текст змінився,
+  // попередні результати належать іншому запиту, тож одразу показуємо «Пошук…».
+  // Обчислюємо під час рендеру, бо ефект вмикає 'loading' лише після відмальовування.
+  const liveTerm = query.trim()
+  const effectiveSearchStatus = !liveTerm ? 'idle' : resultsFor !== liveTerm ? 'loading' : searchStatus
   const isSearching = effectiveSearchStatus !== 'idle'
   const visibleShows = isSearching ? searchResults : shows
   const totalPages = Math.max(1, Math.ceil(visibleShows.length / PAGE_SIZE))
@@ -156,7 +158,7 @@ export default function App() {
           onRetry={() => setSearchAttempt((n) => n + 1)}
         />
       )
-    else if (searchResults.length === 0) content = <EmptyState query={searchTerm} />
+    else if (searchResults.length === 0) content = <EmptyState query={resultsFor} />
     else content = results
   } else {
     if (status === 'loading') content = <Loader />
